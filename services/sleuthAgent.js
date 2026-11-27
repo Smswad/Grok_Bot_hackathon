@@ -85,7 +85,8 @@ function evaluateFunnelHealth({
 
 async function launchBrowser() {
   if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_VERSION) {
-    const chromium = require('@sparticuz/chromium');
+    const chromiumModule = await import('@sparticuz/chromium');
+    const chromium = chromiumModule.default || chromiumModule;
     const puppeteerCore = require('puppeteer-core');
     return puppeteerCore.launch({
       args: chromium.args,
