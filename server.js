@@ -75,11 +75,12 @@ app.post('/api/create-checkout-session', async (req, res) => {
   }
 
   const targetUrl = validation.url;
+  const requestOrigin = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
+  const checkoutBaseUrl = (process.env.BASE_URL || requestOrigin).replace(/\/+$/, '');
 
   try {
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
-      payment_method_types: ['card'],
       line_items: [
         {
           price_data: {
@@ -96,8 +97,8 @@ app.post('/api/create-checkout-session', async (req, res) => {
       metadata: {
         targetUrl,
       },
-      success_url: `${BASE_URL}/success.html?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${BASE_URL}/?canceled=true`,
+      success_url: `${checkoutBaseUrl}/success.html?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${checkoutBaseUrl}/?canceled=true`,
     });
 
     return res.json({ url: session.url, sessionId: session.id });
@@ -175,11 +176,15 @@ app.get('/api/audit-status/:sessionId', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`FunnelSleuth server running at ${BASE_URL} (port ${PORT})`);
-  if (!isStripeConfigured) {
-    console.warn(
-      '[Warning] STRIPE_SECRET_KEY is still a placeholder in .env. Update it before running live test checkouts.'
-    );
-  }
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`FunnelSleuth server running at ${BASE_URL} (port ${PORT})`);
+    if (!isStripeConfigured) {
+      console.warn(
+        '[Warning] STRIPE_SECRET_KEY is still a placeholder in .env. Update it before running live test checkouts.'
+      );
+    }
+  });
+}
+
+module.exports = app;
