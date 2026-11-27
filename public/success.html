@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audit Report — FunnelSleuth</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="min-h-screen text-slate-100 antialiased">
+  <header class="border-b border-slate-800/80 bg-slate-950/60 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+      <a href="/" class="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-400 ring-1 ring-indigo-400/30">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+          </svg>
+        </span>
+        <span>Funnel<span class="text-indigo-400">Sleuth</span></span>
+      </a>
+      <a
+        href="/"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-indigo-500/50 hover:text-white"
+      >
+        + Run Another Audit
+      </a>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-6 py-10">
+    <!-- Loading State -->
+    <section id="loadingState" class="glass-card mx-auto max-w-xl rounded-2xl p-8 text-center">
+      <div class="relative mx-auto flex h-16 w-16 items-center justify-center">
+        <span class="pulse-ring absolute inset-0 rounded-full bg-indigo-500/30"></span>
+        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/40">
+          <svg class="h-7 w-7 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+        </div>
+      </div>
+      <h1 class="mt-6 text-xl font-bold text-white">Verifying Payment &amp; Running Funnel Audit</h1>
+      <p id="loadingMessage" class="mt-2 text-sm text-slate-300">
+        Confirming your Stripe checkout session and launching headless Chromium...
+      </p>
+      <div class="mt-6 flex items-center justify-center gap-2 text-xs text-slate-400">
+        <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+        <span>Capturing console logs, network errors, CTAs &amp; viewport snapshot</span>
+      </div>
+    </section>
+
+    <!-- Error State -->
+    <section id="errorState" class="glass-card mx-auto hidden max-w-xl rounded-2xl border-rose-500/30 p-8 text-center">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/15 text-rose-400">
+        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <h1 class="mt-4 text-xl font-bold text-white">Unable to Load Audit Report</h1>
+      <p id="errorMessage" class="mt-2 text-sm text-rose-200"></p>
+      <a
+        href="/"
+        class="mt-6 inline-flex items-center justify-center rounded-xl bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-400"
+      >
+        Back to Home
+      </a>
+    </section>
+
+    <!-- Report Dashboard -->
+    <section id="reportContent" class="hidden space-y-8">
+      <!-- Top Summary Header -->
+      <div class="glass-card rounded-2xl p-6">
+        <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-3">
+              <span id="healthBadge" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider"></span>
+              <span id="statusCodeBadge" class="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-xs text-slate-300"></span>
+              <span id="durationBadge" class="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-xs text-slate-400"></span>
+            </div>
+            <h1 id="pageTitle" class="text-2xl font-bold text-white"></h1>
+            <p id="targetUrlText" class="break-all font-mono text-xs text-indigo-300"></p>
+            <p id="healthSummary" class="pt-1 text-sm text-slate-300"></p>
+          </div>
+          <div class="shrink-0 text-left md:text-right">
+            <div class="text-xs uppercase tracking-wider text-slate-500">Audited At</div>
+            <div id="auditTimestamp" class="mt-1 font-mono text-xs text-slate-300"></div>
+          </div>
+        </div>
+
+        <!-- KPI Strip -->
+        <div class="mt-6 grid grid-cols-2 gap-4 border-t border-slate-800 pt-6 sm:grid-cols-4">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <div class="text-xs text-slate-400">Detected CTAs</div>
+            <div id="kpiCtas" class="mt-1 text-2xl font-bold text-white">0</div>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <div class="text-xs text-slate-400">Console Errors</div>
+            <div id="kpiConsoleErrors" class="mt-1 text-2xl font-bold text-white">0</div>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <div class="text-xs text-slate-400">JS Page Errors</div>
+            <div id="kpiPageErrors" class="mt-1 text-2xl font-bold text-white">0</div>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <div class="text-xs text-slate-400">Broken Requests</div>
+            <div id="kpiNetworkFailures" class="mt-1 text-2xl font-bold text-white">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Snapshot + Detected CTAs -->
+      <div class="grid gap-8 lg:grid-cols-12">
+        <div class="glass-card rounded-2xl p-6 lg:col-span-7">
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">Viewport Visual Verification</h2>
+            <span class="font-mono text-xs text-slate-400">1280 &times; 800 PNG</span>
+          </div>
+          <div class="browser-frame overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950">
+            <div class="flex items-center gap-1.5 border-b border-slate-800 bg-slate-900/90 px-3.5 py-2.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-rose-500/80"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-amber-500/80"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-500/80"></span>
+              <span id="browserUrlBar" class="ml-3 truncate font-mono text-xs text-slate-400"></span>
+            </div>
+            <div id="screenshotWrapper" class="bg-slate-950">
+              <img id="screenshotImg" alt="Captured page viewport screenshot" class="block w-full object-contain" />
+              <div id="screenshotFallback" class="hidden p-12 text-center text-sm text-slate-400">
+                Screenshot unavailable for this page.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 lg:col-span-5">
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white">Detected Pricing &amp; Checkout CTAs</h2>
+            <span id="ctaCountPill" class="rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-xs font-semibold text-indigo-300">0</span>
+          </div>
+          <div id="ctaList" class="max-h-[420px] space-y-2.5 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Console & Runtime Error Table -->
+      <div class="glass-card rounded-2xl p-6">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-base font-semibold text-white">Console &amp; JavaScript Runtime Errors</h2>
+          <span id="consoleCountPill" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs font-semibold text-slate-300">0</span>
+        </div>
+        <div id="consoleErrorsContainer" class="overflow-x-auto"></div>
+      </div>
+
+      <!-- Broken Network Requests Table -->
+      <div class="glass-card rounded-2xl p-6">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-base font-semibold text-white">Broken Network Requests &amp; 4xx/5xx Responses</h2>
+          <span id="networkCountPill" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs font-semibold text-slate-300">0</span>
+        </div>
+        <div id="networkFailuresContainer" class="overflow-x-auto"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const loadingState = document.getElementById('loadingState');
+    const loadingMessage = document.getElementById('loadingMessage');
+    const errorState = document.getElementById('errorState');
+    const errorMessage = document.getElementById('errorMessage');
+    const reportContent = document.getElementById('reportContent');
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showFatalError(msg) {
+      loadingState.classList.add('hidden');
+      reportContent.classList.add('hidden');
+      errorMessage.textContent = msg;
+      errorState.classList.remove('hidden');
+    }
+
+    function applyHealthBadge(status) {
+      const badge = document.getElementById('healthBadge');
+      const styles = {
+        PASS: 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+        WARNING: 'border border-amber-500/40 bg-amber-500/15 text-amber-300',
+        FAIL: 'border border-rose-500/40 bg-rose-500/15 text-rose-300',
+      };
+      const dotColors = {
+        PASS: 'bg-emerald-400',
+        WARNING: 'bg-amber-400',
+        FAIL: 'bg-rose-400',
+      };
+      const normalized = styles[status] ? status : 'WARNING';
+      badge.className = `inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider ${styles[normalized]}`;
+      badge.innerHTML = `<span class="h-2 w-2 rounded-full ${dotColors[normalized]}"></span>Funnel Health: ${normalized}`;
+    }
+
+    function renderCtas(ctas) {
+      const container = document.getElementById('ctaList');
+      document.getElementById('ctaCountPill').textContent = String(ctas.length);
+
+      if (!ctas.length) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-200">
+            No obvious pricing, buy, or checkout buttons/links were detected above or below the fold.
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = ctas
+        .map(
+          (cta) => `
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <span class="font-medium text-sm text-white">${escapeHtml(cta.text)}</span>
+              <span class="shrink-0 rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-indigo-300">&lt;${escapeHtml(cta.tag)}&gt;</span>
+            </div>
+            <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+              <span class="rounded bg-indigo-500/10 px-2 py-0.5 font-mono text-[11px] text-indigo-300">${escapeHtml(cta.matchedSignal)}</span>
+              ${
+                cta.href
+                  ? `<span class="truncate font-mono text-[11px] text-slate-400" title="${escapeHtml(cta.href)}">${escapeHtml(cta.href)}</span>`
+                  : ''
+              }
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+
+    function renderConsoleErrors(consoleErrors, pageErrors) {
+      const container = document.getElementById('consoleErrorsContainer');
+      const total = consoleErrors.length + pageErrors.length;
+      document.getElementById('consoleCountPill').textContent = String(total);
+
+      if (total === 0) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+            Clean console: 0 browser console errors and 0 uncaught JS runtime exceptions.
+          </div>`;
+        return;
+      }
+
+      const rows = [
+        ...pageErrors.map((err) => ({
+          source: 'Uncaught JS Exception',
+          message: err.message,
+          location: err.stack || 'Runtime',
+        })),
+        ...consoleErrors.map((err) => ({
+          source: `console.${err.type || 'error'}`,
+          message: err.text,
+          location: err.url
+            ? `${err.url}${err.lineNumber != null ? `:${err.lineNumber}` : ''}`
+            : 'Document',
+        })),
+      ];
+
+      container.innerHTML = `
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+              <th class="py-2.5 pr-4">Source</th>
+              <th class="py-2.5 pr-4">Message</th>
+              <th class="py-2.5">Location</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/80">
+            ${rows
+              .map(
+                (row) => `
+              <tr>
+                <td class="whitespace-nowrap py-3 pr-4 font-mono text-xs text-rose-300">${escapeHtml(row.source)}</td>
+                <td class="py-3 pr-4 font-mono text-xs text-slate-200">${escapeHtml(row.message)}</td>
+                <td class="max-w-xs truncate py-3 font-mono text-xs text-slate-400" title="${escapeHtml(row.location)}">${escapeHtml(row.location)}</td>
+              </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>`;
+    }
+
+    function renderNetworkFailures(failures) {
+      const container = document.getElementById('networkFailuresContainer');
+      document.getElementById('networkCountPill').textContent = String(failures.length);
+
+      if (!failures.length) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+            All network requests succeeded (0 failed requests and 0 HTTP 4xx/5xx responses).
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+              <th class="py-2.5 pr-4">Method</th>
+              <th class="py-2.5 pr-4">Type</th>
+              <th class="py-2.5 pr-4">Failure / Status</th>
+              <th class="py-2.5">Request URL</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/80">
+            ${failures
+              .map(
+                (item) => `
+              <tr>
+                <td class="whitespace-nowrap py-3 pr-4 font-mono text-xs text-slate-300">${escapeHtml(item.method || 'GET')}</td>
+                <td class="whitespace-nowrap py-3 pr-4 font-mono text-xs text-slate-400">${escapeHtml(item.resourceType || 'other')}</td>
+                <td class="whitespace-nowrap py-3 pr-4 font-mono text-xs text-amber-300">${escapeHtml(item.failureReason)}</td>
+                <td class="max-w-md truncate py-3 font-mono text-xs text-slate-300" title="${escapeHtml(item.url)}">${escapeHtml(item.url)}</td>
+              </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>`;
+    }
+
+    function renderReport(report) {
+      applyHealthBadge(report.healthStatus);
+
+      document.getElementById('pageTitle').textContent = report.pageTitle || '(Untitled Page)';
+      document.getElementById('targetUrlText').textContent = report.finalUrl || report.targetUrl;
+      document.getElementById('browserUrlBar').textContent = report.finalUrl || report.targetUrl;
+      document.getElementById('healthSummary').textContent = report.healthSummary || '';
+      document.getElementById('statusCodeBadge').textContent = report.statusCode
+        ? `HTTP ${report.statusCode}`
+        : 'HTTP N/A';
+      document.getElementById('durationBadge').textContent = `${report.durationMs ?? 0} ms`;
+      document.getElementById('auditTimestamp').textContent = report.timestamp
+        ? new Date(report.timestamp).toLocaleString()
+        : '';
+
+      const ctas = report.detectedCtas || [];
+      const consoleErrors = report.consoleErrors || [];
+      const pageErrors = report.pageErrors || [];
+      const networkFailures = report.networkFailures || [];
+
+      document.getElementById('kpiCtas').textContent = String(ctas.length);
+      document.getElementById('kpiConsoleErrors').textContent = String(consoleErrors.length);
+      document.getElementById('kpiPageErrors').textContent = String(pageErrors.length);
+      document.getElementById('kpiNetworkFailures').textContent = String(networkFailures.length);
+
+      const screenshotImg = document.getElementById('screenshotImg');
+      const screenshotFallback = document.getElementById('screenshotFallback');
+      if (report.screenshotBase64) {
+        screenshotImg.src = `data:image/png;base64,${report.screenshotBase64}`;
+        screenshotImg.classList.remove('hidden');
+        screenshotFallback.classList.add('hidden');
+      } else {
+        screenshotImg.classList.add('hidden');
+        screenshotFallback.classList.remove('hidden');
+      }
+
+      renderCtas(ctas);
+      renderConsoleErrors(consoleErrors, pageErrors);
+      renderNetworkFailures(networkFailures);
+
+      loadingState.classList.add('hidden');
+      errorState.classList.add('hidden');
+      reportContent.classList.remove('hidden');
+    }
+
+    async function pollAuditStatus(sessionId, attempt = 0) {
+      const maxAttempts = 15;
+      try {
+        const res = await fetch(`/api/audit-status/${encodeURIComponent(sessionId)}`);
+        const data = await res.json().catch(() => ({}));
+
+        if (res.status === 202 || data.status === 'unpaid') {
+          if (attempt >= maxAttempts) {
+            showFatalError('Payment confirmation timed out. Please refresh or try a new checkout.');
+            return;
+          }
+          loadingMessage.textContent = 'Waiting for Stripe payment confirmation...';
+          setTimeout(() => pollAuditStatus(sessionId, attempt + 1), 2000);
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error(data.error || 'Audit request failed.');
+        }
+
+        if (data.status === 'completed' && data.report) {
+          renderReport(data.report);
+          return;
+        }
+
+        if (attempt >= maxAttempts) {
+          showFatalError('Audit took too long to complete. Please try refreshing.');
+          return;
+        }
+
+        setTimeout(() => pollAuditStatus(sessionId, attempt + 1), 2000);
+      } catch (err) {
+        showFatalError(err.message || 'Failed to retrieve audit status.');
+      }
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('session_id');
+    if (!sessionId) {
+      showFatalError('Missing session_id in URL. Please start a checkout audit from the home page.');
+    } else {
+      pollAuditStatus(sessionId);
+    }
+  </script>
+</body>
+</html>

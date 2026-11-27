@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FunnelSleuth — Automated Checkout &amp; Funnel Auditor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="min-h-screen text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <header class="border-b border-slate-800/80 bg-slate-950/60 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+      <a href="/" class="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-400 ring-1 ring-indigo-400/30">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+          </svg>
+        </span>
+        <span>Funnel<span class="text-indigo-400">Sleuth</span></span>
+      </a>
+      <div class="flex items-center gap-3 text-xs font-medium text-slate-400">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-emerald-300">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+          Stripe Test Mode Ready
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-6 py-12 md:py-16">
+    <!-- Canceled notice -->
+    <div id="canceledBanner" class="mb-8 hidden rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+      Checkout was canceled. No test charge was made — enter a URL below whenever you're ready.
+    </div>
+
+    <div class="grid gap-10 lg:grid-cols-12 lg:items-center">
+      <!-- Hero & Form -->
+      <div class="lg:col-span-7">
+        <div class="inline-flex items-center gap-2 rounded-full border border-indigo-400/25 bg-indigo-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+          Autonomous Conversion Agent
+        </div>
+        <h1 class="mt-4 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+          Catch broken checkout flows before your customers do.
+        </h1>
+        <p class="mt-4 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+          Submit your landing or pricing page URL and run a real headless Chromium audit. FunnelSleuth inspects conversion CTAs, traps console and runtime JS exceptions, flags broken network requests, and captures a visual viewport snapshot.
+        </p>
+
+        <!-- Audit Form Card -->
+        <div class="glass-card mt-8 rounded-2xl p-6 shadow-2xl">
+          <form id="auditForm" class="space-y-4" novalidate>
+            <div>
+              <label for="targetUrl" class="block text-sm font-medium text-slate-200">
+                Target Landing or Pricing URL
+              </label>
+              <div class="mt-2 flex flex-col gap-3 sm:flex-row">
+                <div class="relative flex-1">
+                  <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 0 0-5.656 0l-4 4a4 4 0 1 0 5.656 5.656l1.102-1.101m-.758-4.899a4 4 0 0 0 5.656 0l4-4a4 4 0 0 0-5.656-5.656l-1.1 1.1" />
+                    </svg>
+                  </span>
+                  <input
+                    id="targetUrl"
+                    name="targetUrl"
+                    type="url"
+                    required
+                    placeholder="https://example.com"
+                    class="w-full rounded-xl border border-slate-700 bg-slate-950/80 py-3 pl-10 pr-4 text-sm text-white placeholder-slate-500 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30"
+                  />
+                </div>
+                <button
+                  id="submitBtn"
+                  type="submit"
+                  class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <span id="submitBtnText">Run Checkout Audit ($1)</span>
+                  <svg id="submitSpinner" class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                  </svg>
+                </button>
+              </div>
+              <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                <span>Try a live sample: <button type="button" data-sample="https://example.com" class="sample-url font-mono text-indigo-300 underline decoration-indigo-500/40 hover:text-indigo-200">https://example.com</button></span>
+                <span>$1.00 USD via Stripe Test Checkout</span>
+              </div>
+            </div>
+
+            <div id="errorBox" class="hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"></div>
+          </form>
+        </div>
+      </div>
+
+      <!-- What Gets Audited -->
+      <div class="lg:col-span-5">
+        <div class="glass-card rounded-2xl p-6">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">
+            What FunnelSleuth Audits
+          </h2>
+          <p class="mt-1 text-sm text-slate-400">
+            Every $1 audit runs an isolated headless Chromium session and checks four conversion-critical layers:
+          </p>
+
+          <ul class="mt-6 space-y-4">
+            <li class="flex gap-3.5">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400 ring-1 ring-indigo-500/30">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-white">Pricing &amp; Checkout CTA Detection</h3>
+                <p class="mt-0.5 text-xs leading-relaxed text-slate-400">
+                  Scans visible buttons and links for Buy, Checkout, Pricing, Subscribe, and billing triggers.
+                </p>
+              </div>
+            </li>
+
+            <li class="flex gap-3.5">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/30">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-white">Console &amp; JS Runtime Exceptions</h3>
+                <p class="mt-0.5 text-xs leading-relaxed text-slate-400">
+                  Captures client-side <code class="text-slate-300">console.error</code> logs and uncaught <code class="text-slate-300">pageerror</code> crashes.
+                </p>
+              </div>
+            </li>
+
+            <li class="flex gap-3.5">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636a9 9 0 11-12.728 0M12 9v4" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-white">Broken Assets &amp; 4xx/5xx Requests</h3>
+                <p class="mt-0.5 text-xs leading-relaxed text-slate-400">
+                  Traps failed network calls, missing scripts, and HTTP 4xx/5xx responses across the page load.
+                </p>
+              </div>
+            </li>
+
+            <li class="flex gap-3.5">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-white">Visual Viewport Snapshot</h3>
+                <p class="mt-0.5 text-xs leading-relaxed text-slate-400">
+                  Captures a 1280&times;800 rendered screenshot so you can verify above-the-fold layout immediately.
+                </p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById('auditForm');
+    const urlInput = document.getElementById('targetUrl');
+    const submitBtn = document.getElementById('submitBtn');
+    const submitBtnText = document.getElementById('submitBtnText');
+    const submitSpinner = document.getElementById('submitSpinner');
+    const errorBox = document.getElementById('errorBox');
+    const canceledBanner = document.getElementById('canceledBanner');
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('canceled') === 'true') {
+      canceledBanner.classList.remove('hidden');
+    }
+
+    document.querySelectorAll('.sample-url').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        urlInput.value = btn.dataset.sample || 'https://example.com';
+        urlInput.focus();
+      });
+    });
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.classList.remove('hidden');
+    }
+
+    function clearError() {
+      errorBox.textContent = '';
+      errorBox.classList.add('hidden');
+    }
+
+    function setLoading(isLoading) {
+      submitBtn.disabled = isLoading;
+      submitBtnText.textContent = isLoading ? 'Creating Checkout...' : 'Run Checkout Audit ($1)';
+      submitSpinner.classList.toggle('hidden', !isLoading);
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearError();
+
+      const rawValue = urlInput.value.trim();
+      if (!rawValue) {
+        showError('Please enter a target URL to audit.');
+        urlInput.focus();
+        return;
+      }
+
+      const normalized = /^https?:\/\//i.test(rawValue) ? rawValue : `https://${rawValue}`;
+      try {
+        new URL(normalized);
+      } catch {
+        showError('Please enter a valid URL (for example, https://example.com).');
+        urlInput.focus();
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const response = await fetch('/api/create-checkout-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ targetUrl: normalized }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.url) {
+          throw new Error(data.error || 'Unable to start Stripe Checkout session.');
+        }
+
+        window.location.href = data.url;
+      } catch (err) {
+        showError(err.message || 'Something went wrong. Please try again.');
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>
