@@ -87,7 +87,8 @@ async function launchBrowser() {
   if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_VERSION) {
     const chromiumModule = await import('@sparticuz/chromium');
     const chromium = chromiumModule.default || chromiumModule;
-    const puppeteerCore = require('puppeteer-core');
+    const puppeteerCoreModule = await import('puppeteer-core');
+    const puppeteerCore = puppeteerCoreModule.default || puppeteerCoreModule;
     return puppeteerCore.launch({
       args: chromium.args,
       defaultViewport: chromium.defaultViewport,
@@ -96,7 +97,8 @@ async function launchBrowser() {
     });
   }
 
-  const puppeteer = require('puppeteer');
+  const puppeteerModule = await import('puppeteer');
+  const puppeteer = puppeteerModule.default || puppeteerModule;
   return puppeteer.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox'],
